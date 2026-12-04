@@ -41,15 +41,26 @@ function zipDirectory(sourceDir, outZipPath) {
   if (fs.existsSync(outZipPath)) {
     fs.unlinkSync(outZipPath);
   }
+  // Build the archive entry-by-entry so entry names always use forward slashes
+  // (ZIP spec); Windows PowerShell's CreateFromDirectory may emit backslashes.
   const psScript = `
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-[System.IO.Compression.ZipFile]::CreateFromDirectory(
-  '${sourceDir.replace(/'/g, "''")}',
-  '${outZipPath.replace(/'/g, "''")}',
-  [System.IO.Compression.CompressionLevel]::Optimal,
-  $false
-)
+$src = (Resolve-Path '${sourceDir.replace(/'/g, "''")}').Path.TrimEnd('\\')
+$dest = '${outZipPath.replace(/'/g, "''")}'
+$fs = [System.IO.File]::Open($dest, [System.IO.FileMode]::Create)
+$zip = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create)
+try {
+  Get-ChildItem -Path $src -Recurse -File -Force | ForEach-Object {
+    $rel = $_.FullName.Substring($src.Length + 1).Replace('\\', '/')
+    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+      $zip, $_.FullName, $rel, [System.IO.Compression.CompressionLevel]::Optimal)
+  }
+} finally {
+  $zip.Dispose()
+  $fs.Dispose()
+}
 `;
   execFileSync(
     'powershell.exe',

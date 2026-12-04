@@ -30,12 +30,14 @@ Real screenshots captured directly from the transparent Electron Canvas2D overla
 
 Go to **[Releases](https://github.com/L-yifan/agy-splash/releases/latest)** and pick the package that fits your environment:
 
-| Package / 安装包 | Size | Node.js Required? | Best For / 适用场景 |
+| Package / 安装包 | Size | Electron runtime | Best For / 适用场景 |
 | :--- | :---: | :---: | :--- |
-| **`agy-splash-installer.exe`** *(Recommended)* | ~1–2 MB | No | Double-click GUI wizard — installs/upgrades plugin, downloads Electron runtime automatically (with mirror fallback), enables background watcher or shortcut, and supports 1-click uninstall. |
-| **`agy-splash-v1.0.0-windows-portable.zip`** | ~100 MB | No | 100% offline zero-dependency portable bundle (includes trimmed Electron runtime). Unzip anywhere and double-click `install.bat`. |
-| **`agy-splash-v1.0.0-plugin.zip`** | ~1 MB | Yes | Standard AGY plugin archive for manual plugin import or environments with existing Node.js. |
+| **`agy-splash-installer.exe`** *(Recommended)* | ~0.6 MB | Downloaded on first install (npmmirror → GitHub fallback) | Double-click GUI wizard — installs/upgrades the plugin, enables background watcher or shortcut, and supports 1-click uninstall. |
+| **`agy-splash-v1.0.0-windows-portable.zip`** | ~106 MB | Bundled (100% offline) | Unzip anywhere and double-click `install.bat` — no network needed. |
+| **`agy-splash-v1.0.0-plugin.zip`** | ~0.9 MB | Not included | Manual AGY plugin import, or machines that already have the Electron runtime / source checkout. |
 | **`SHA256SUMS.txt`** | < 1 KB | — | SHA-256 checksums for verifying all release downloads. |
+
+> The splash overlay, watcher, and shortcut run on the bundled Electron runtime and need **no Node.js**. The Studio MCP server (`mcp_config.json`) is started with `node`, so keep `node` on your `PATH` to use the in-app Studio panel; the animation itself works without it.
 
 > **First run / 首次使用：**
 > 1. Run `agy-splash-installer.exe` (or unzip the portable package and double-click `install.bat`).
