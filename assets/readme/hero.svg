@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="1200" height="340" viewBox="0 0 1200 340"
+     role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">AGY Splash — Non-intrusive Startup Splash Animation for Antigravity</title>
+  <desc id="hero-desc">Hero banner showing AGY Splash title, key capabilities, and the three-stage animation sequence: neon cursive handwriting, four-pole Gemini sparkle, and expanding crystal portal reveal.</desc>
+
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#05070B"/>
+      <stop offset="60%" stop-color="#0A0E18"/>
+      <stop offset="100%" stop-color="#070A12"/>
+    </linearGradient>
+    <linearGradient id="rainbow-stroke" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4285F4"/>
+      <stop offset="28%" stop-color="#8B7BFF"/>
+      <stop offset="56%" stop-color="#F4559A"/>
+      <stop offset="82%" stop-color="#FF9F43"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="portal-stroke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4285F4"/>
+      <stop offset="50%" stop-color="#C061F5"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <radialGradient id="glow-blue" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#4285F4" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#4285F4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-rose" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F4559A" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#F4559A" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow-mint" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1200" height="340" rx="24" fill="url(#bg-grad)"/>
+  <rect x="1" y="1" width="1198" height="338" rx="23" fill="none" stroke="#1E2638" stroke-width="1.5"/>
+
+  <!-- Subtle 4-pole ambient accents anchored to the right specimen -->
+  <circle cx="910" cy="140" r="150" fill="url(#glow-blue)"/>
+  <circle cx="1060" cy="210" r="130" fill="url(#glow-rose)"/>
+  <circle cx="810" cy="240" r="110" fill="url(#glow-mint)"/>
+
+  <!-- Left: Identity & Value -->
+  <g id="title-block" transform="translate(56 46)">
+    <!-- Category pill -->
+    <rect x="0" y="0" width="332" height="34" rx="17" fill="#111827" stroke="#25324D" stroke-width="1.2"/>
+    <circle cx="18" cy="17" r="5" fill="#34D399"/>
+    <text x="34" y="23" fill="#B8C7E0" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="16" font-weight="600" letter-spacing="0.5">ANTIGRAVITY PLUGIN · GPL-3.0</text>
+
+    <!-- Project Name -->
+    <text x="0" y="108" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="64" font-weight="800" letter-spacing="-1.5">AGY Splash</text>
+
+    <!-- Bilingual Value Proposition -->
+    <text x="0" y="152" fill="#D5DFEF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="22" font-weight="500">Zero-flash neon cursive &amp; Gemini sparkle startup overlay</text>
+    <text x="0" y="186" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="20" font-weight="400">非侵入式 Antigravity 开屏启动动画与可视化 Studio 工作室插件</text>
+
+    <!-- Proof metadata row -->
+    <g transform="translate(0 218)">
+      <rect x="0" y="0" width="176" height="38" rx="10" fill="#0F1624" stroke="#22304A" stroke-width="1.2"/>
+      <text x="88" y="25" text-anchor="middle" fill="#60A5FA" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600">~150ms Trigger</text>
+
+      <rect x="190" y="0" width="184" height="38" rx="10" fill="#0F1624" stroke="#22304A" stroke-width="1.2"/>
+      <text x="282" y="25" text-anchor="middle" fill="#C084FC" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600">10KB Win32 Helper</text>
+
+      <rect x="388" y="0" width="166" height="38" rx="10" fill="#0F1624" stroke="#22304A" stroke-width="1.2"/>
+      <text x="471" y="25" text-anchor="middle" fill="#34D399" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="17" font-weight="600">4 Offline Fonts</text>
+    </g>
+  </g>
+
+  <!-- Right: Native 3-Stage Motion Specimen -->
+  <g id="motion-specimen" transform="translate(684 42)">
+    <rect x="0" y="0" width="460" height="256" rx="18" fill="#090D16" stroke="#1F2A40" stroke-width="1.5"/>
+
+    <!-- Window chrome dots -->
+    <circle cx="24" cy="22" r="5" fill="#334155"/>
+    <circle cx="42" cy="22" r="5" fill="#334155"/>
+    <circle cx="60" cy="22" r="5" fill="#334155"/>
+    <text x="438" y="27" text-anchor="end" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="15">CANVAS2D · 3 STAGES</text>
+    <line x1="0" y1="42" x2="460" y2="42" stroke="#182235" stroke-width="1.2"/>
+
+    <!-- Stage 1: Flowing Cursive Ribbon -->
+    <g transform="translate(22 58)">
+      <rect x="0" y="0" width="128" height="126" rx="12" fill="#0D1320" stroke="#1E2C45" stroke-width="1.2"/>
+      <path d="M 18 76 C 32 34, 48 94, 62 60 C 74 34, 86 90, 108 52" fill="none" stroke="url(#rainbow-stroke)" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="108" cy="52" r="5" fill="#FFFFFF"/>
+      <text x="64" y="108" text-anchor="middle" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="600">01 Ink</text>
+    </g>
+
+    <!-- Connector 1->2 -->
+    <path d="M 154 121 L 166 121" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Stage 2: 4-Point Gemini Sparkle -->
+    <g transform="translate(166 58)">
+      <rect x="0" y="0" width="128" height="126" rx="12" fill="#0D1320" stroke="#1E2C45" stroke-width="1.2"/>
+      <path d="M 64 26 Q 68 58, 98 62 Q 68 66, 64 96 Q 60 66, 30 62 Q 60 58, 64 26 Z" fill="url(#portal-stroke)"/>
+      <circle cx="64" cy="62" r="7" fill="#FFFFFF"/>
+      <text x="64" y="108" text-anchor="middle" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="600">02 Sparkle</text>
+    </g>
+
+    <!-- Connector 2->3 -->
+    <path d="M 298 121 L 310 121" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Stage 3: Expanding Crystal Portal -->
+    <g transform="translate(310 58)">
+      <rect x="0" y="0" width="128" height="126" rx="12" fill="#0D1320" stroke="#1E2C45" stroke-width="1.2"/>
+      <path d="M 64 16 Q 72 54, 108 62 Q 72 70, 64 106 Q 56 70, 20 62 Q 56 54, 64 16 Z" fill="#05070B" stroke="url(#portal-stroke)" stroke-width="3.5"/>
+      <text x="64" y="108" text-anchor="middle" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="600">03 Portal</text>
+    </g>
+
+    <!-- Bottom timeline caption -->
+    <text x="230" y="224" text-anchor="middle" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif" font-size="18">霓虹连笔书写  →  四极星芒凝聚  →  光门展开显露界面</text>
+  </g>
+</svg>

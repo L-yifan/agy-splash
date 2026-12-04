@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGY Splash Studio</title>
+  <!-- INJECT_CSS -->
+</head>
+<body>
+  <div id="studio-root" class="studio-root">
+    <header class="studio-header">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+            <defs>
+              <linearGradient id="hdrSparkle" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#4285F4" />
+                <stop offset="35%" stop-color="#A855F7" />
+                <stop offset="70%" stop-color="#EA4335" />
+                <stop offset="100%" stop-color="#FBBC05" />
+              </linearGradient>
+            </defs>
+            <path d="M16 3C17.1 11.4 20.6 14.9 29 16C20.6 17.1 17.1 20.6 16 29C14.9 20.6 11.4 17.1 3 16C11.4 14.9 14.9 11.4 16 3Z" fill="url(#hdrSparkle)" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>AGY Splash Studio</h1>
+          <p class="brand-subtitle">启动手写霓虹与 Gemini 星芒开屏动画控制台</p>
+        </div>
+      </div>
+      <div class="header-status">
+        <span id="save-status-pill" class="status-pill status-idle">就绪</span>
+      </div>
+    </header>
+
+    <main class="studio-layout">
+      <!-- Live Stage Preview Card -->
+      <section class="card preview-card" aria-label="实时动画预览">
+        <div class="stage-wrapper">
+          <div id="stage-container" class="stage-container"></div>
+          <div class="stage-overlay-top">
+            <span id="phase-pill" class="phase-pill phase-handwriting">手写问候</span>
+            <span id="meta-pill" class="meta-pill">4.5s</span>
+          </div>
+          <div id="stage-hint" class="stage-hint">点击舞台可跳过预览</div>
+        </div>
+
+        <div class="preview-toolbar">
+          <div class="resolved-preview-line">
+            <span class="muted-label">当前问候：</span>
+            <code id="resolved-text-preview" class="resolved-code">Welcome</code>
+          </div>
+          <div class="preview-actions">
+            <button id="btn-replay" type="button" class="btn btn-secondary">
+              重播预览
+            </button>
+            <button id="btn-preview-overlay" type="button" class="btn btn-primary">
+              实机试播覆盖层
+            </button>
+          </div>
+        </div>
+        <div id="action-toast" class="action-toast" hidden></div>
+      </section>
+
+      <!-- Controls Panel -->
+      <div class="controls-column">
+        <!-- Greeting Text -->
+        <section class="card control-section">
+          <div class="section-header">
+            <h2>问候文案</h2>
+            <span class="section-badge">支持英文连笔 &amp; 中文光晕</span>
+          </div>
+          <div class="field-grid-2">
+            <label class="field">
+              <span class="field-label">问候前缀</span>
+              <input id="input-greeting-prefix" type="text" placeholder="Welcome" maxlength="40" />
+            </label>
+            <label class="field">
+              <span class="field-label">显示名字</span>
+              <input id="input-user-name" type="text" placeholder="留空自动读取系统用户名" maxlength="40" />
+            </label>
+          </div>
+          <label class="field">
+            <span class="field-label">自定义完整文案（非空时覆盖上方组合）</span>
+            <input id="input-custom-text" type="text" placeholder="例如：Hello Antigravity 或 欢迎回来，开发者" maxlength="80" />
+          </label>
+        </section>
+
+        <!-- Theme Cards -->
+        <section class="card control-section">
+          <div class="section-header">
+            <h2>配色主题</h2>
+            <span class="section-badge">4 套预设光效</span>
+          </div>
+          <div id="theme-grid" class="theme-grid" role="radiogroup" aria-label="配色主题">
+            <!-- Populated dynamically from getThemePresets() with fallback -->
+          </div>
+        </section>
+
+        <!-- Motion Presets -->
+        <section class="card control-section">
+          <div class="section-header">
+            <h2>动效一键预设</h2>
+            <span id="preset-status-badge" class="section-badge">已匹配推荐预设</span>
+          </div>
+          <div id="motion-preset-group" class="preset-chips" role="radiogroup" aria-label="动效一键预设">
+            <button type="button" class="preset-chip active" data-preset="crystal-portal" role="radio" aria-checked="true">
+              <span class="preset-chip-title">流光光门（推荐）</span>
+              <span class="preset-chip-sub">抽丝回旋 · 液态极光 · 纯四极 · 单边光门</span>
+            </button>
+            <button type="button" class="preset-chip" data-preset="prism-bloom" role="radio" aria-checked="false">
+              <span class="preset-chip-title">极简棱镜光浪</span>
+              <span class="preset-chip-sub">液态坍缩 · 棱镜玻璃 · 十字星芒 · 柔焦光浪</span>
+            </button>
+            <button type="button" class="preset-chip" data-preset="classic-tunnel" role="radio" aria-checked="false">
+              <span class="preset-chip-title">原版景深星环</span>
+              <span class="preset-chip-sub">双翼合星 · 经典柔光 · 极简深空 · 星环隧道</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Handwritten Fonts & Ligatures -->
+        <section class="card control-section">
+          <div class="section-header">
+            <h2>手写字体与连笔</h2>
+            <span class="section-badge">离线 WOFF2 真手写字库</span>
+          </div>
+
+          <div class="field">
+            <span class="field-label">英文连笔字体</span>
+            <div id="latin-font-group" class="pill-group" role="radiogroup" aria-label="英文连笔字体">
+              <button type="button" class="pill-btn active" data-value="sacramento" role="radio" aria-checked="true">Sacramento 推荐</button>
+              <button type="button" class="pill-btn" data-value="dancing-script" role="radio" aria-checked="false">Dancing Script</button>
+              <button type="button" class="pill-btn" data-value="allura" role="radio" aria-checked="false">Allura</button>
+              <button type="button" class="pill-btn" data-value="pacifico" role="radio" aria-checked="false">Pacifico</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">中文手写字体</span>
+            <div id="cjk-font-group" class="pill-group" role="radiogroup" aria-label="中文手写字体">
+              <button type="button" class="pill-btn active" data-value="fzshuti" role="radio" aria-checked="true">方正舒体 推荐</button>
+              <button type="button" class="pill-btn" data-value="stxingkai" role="radio" aria-checked="false">华文行楷</button>
+              <button type="button" class="pill-btn" data-value="stkaiti" role="radio" aria-checked="false">华文楷体</button>
+            </div>
+          </div>
+
+          <div class="toggle-stack">
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <span class="toggle-title">词间自动连丝</span>
+                <span class="toggle-desc">英文单词之间自动生成平滑像素锚定连笔游丝</span>
+              </span>
+              <input id="input-word-connect" type="checkbox" class="switch-input" checked />
+            </label>
+
+            <label class="toggle-row">
+              <span class="toggle-copy">
+                <span class="toggle-title">汉字间牵丝连笔</span>
+                <span class="toggle-desc">中文汉字之间衔接连贯行草牵丝，增强手写韵律</span>
+              </span>
+              <input id="input-cjk-connect" type="checkbox" class="switch-input" checked />
+            </label>
+          </div>
+        </section>
+
+        <!-- Granular Stage Motion Mixing -->
+        <section class="card control-section">
+          <div class="section-header">
+            <h2>各阶段动效微调</h2>
+            <span class="section-badge">支持自由混搭组合</span>
+          </div>
+
+          <div class="field">
+            <span class="field-label">衔接过渡</span>
+            <div id="transition-style-group" class="pill-group" role="radiogroup" aria-label="衔接过渡">
+              <button type="button" class="pill-btn active" data-value="ribbon" role="radio" aria-checked="true">流光抽丝回旋</button>
+              <button type="button" class="pill-btn" data-value="morph" role="radio" aria-checked="false">向心液态坍缩</button>
+              <button type="button" class="pill-btn" data-value="wings" role="radio" aria-checked="false">双翼合星</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">星体质感</span>
+            <div id="sparkle-style-group" class="pill-group" role="radiogroup" aria-label="星体质感">
+              <button type="button" class="pill-btn active" data-value="aurora" role="radio" aria-checked="true">液态极光</button>
+              <button type="button" class="pill-btn" data-value="prism" role="radio" aria-checked="false">棱镜玻璃</button>
+              <button type="button" class="pill-btn" data-value="classic" role="radio" aria-checked="false">经典柔光</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">星芒光晕</span>
+            <div id="aura-style-group" class="pill-group" role="radiogroup" aria-label="星芒光晕">
+              <button type="button" class="pill-btn active" data-value="quad-pure" role="radio" aria-checked="true">纯四极柔光</button>
+              <button type="button" class="pill-btn" data-value="quad-flare" role="radio" aria-checked="false">四极+十字星芒</button>
+              <button type="button" class="pill-btn" data-value="minimal-rim" role="radio" aria-checked="false">极简深空</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">揭幕转场</span>
+            <div id="reveal-style-group" class="pill-group" role="radiogroup" aria-label="揭幕转场">
+              <button type="button" class="pill-btn active" data-value="crystal-single" role="radio" aria-checked="true">纯净单边光门</button>
+              <button type="button" class="pill-btn" data-value="soft-iris" role="radio" aria-checked="false">无边柔焦光圈</button>
+              <button type="button" class="pill-btn" data-value="whisper-echo" role="radio" aria-checked="false">单门+微光余韵</button>
+              <button type="button" class="pill-btn" data-value="bloom" role="radio" aria-checked="false">柔焦光浪</button>
+              <button type="button" class="pill-btn" data-value="tunnel" role="radio" aria-checked="false">景深星环隧道</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Timing & Display Mode -->
+        <section class="card control-section">
+          <div class="section-header">
+            <h2>动画与显示</h2>
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-header">
+              <span class="field-label">动画总时长</span>
+              <strong id="duration-value" class="value-chip">4.5s</strong>
+            </div>
+            <input id="input-duration" type="range" min="2000" max="10000" step="100" value="4500" />
+            <div class="slider-scale">
+              <span>2.0s 快速</span>
+              <span>4.5s 默认</span>
+              <span>10.0s 舒缓</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">显示区域</span>
+            <div id="display-mode-group" class="segmented-control" role="radiogroup" aria-label="显示区域">
+              <button type="button" class="seg-btn active" data-value="align-window">自动对齐 AGY 窗口</button>
+              <button type="button" class="seg-btn" data-value="fullscreen">全屏覆盖</button>
+            </div>
+          </div>
+
+          <label class="toggle-row">
+            <span class="toggle-copy">
+              <span class="toggle-title">允许点击或按 Esc 跳过</span>
+              <span class="toggle-desc">开启后点击覆盖层任意位置或按 Esc 可在 220ms 内淡出退出</span>
+            </span>
+            <input id="input-allow-skip" type="checkbox" class="switch-input" checked />
+          </label>
+        </section>
+
+        <!-- Audio -->
+        <section class="card control-section">
+          <div class="section-header">
+            <h2>启动音效</h2>
+          </div>
+          <div id="audio-mode-group" class="segmented-control segmented-3" role="radiogroup" aria-label="启动音效">
+            <button type="button" class="seg-btn active" data-value="mute">静音</button>
+            <button type="button" class="seg-btn" data-value="chime">柔和合成音效</button>
+            <button type="button" class="seg-btn" data-value="custom">自定义本地音频</button>
+          </div>
+          <div id="custom-audio-row" class="field custom-audio-row" hidden>
+            <span class="field-label">本地音频文件路径（&lt; 5MB，支持 mp3 / wav / ogg / m4a）</span>
+            <div class="inline-input-row">
+              <input id="input-custom-audio-path" type="text" placeholder="例如：C:\Users\name\Music\startup.mp3" />
+              <button id="btn-apply-audio" type="button" class="btn btn-secondary btn-sm">应用</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- System Integration -->
+        <section class="card control-section">
+          <div class="section-header">
+            <h2>系统集成与自启</h2>
+            <span id="watcher-status-badge" class="status-pill status-idle">检查中...</span>
+          </div>
+
+          <div class="integration-actions">
+            <button id="btn-create-shortcut" type="button" class="btn btn-secondary">
+              创建 / 更新桌面快捷方式
+            </button>
+          </div>
+          <p class="field-help">生成桌面「Antigravity (Splash)」静默快捷方式，双击即刻拉起开屏动画与 Antigravity（无黑框闪烁）。</p>
+
+          <label class="toggle-row">
+            <span class="toggle-copy">
+              <span class="toggle-title">后台进程监听自启</span>
+              <span class="toggle-desc">静默常驻并在冷启动 Antigravity 时自动叠加开屏动画（含开机自启）</span>
+            </span>
+            <input id="input-watcher-enabled" type="checkbox" class="switch-input" />
+          </label>
+
+          <div class="field">
+            <span class="field-label">Antigravity 可执行文件路径</span>
+            <div class="inline-input-row">
+              <input id="input-exe-path" type="text" placeholder="留空自动探测 Antigravity.exe" />
+              <button id="btn-detect-exe" type="button" class="btn btn-secondary btn-sm">自动探测</button>
+              <button id="btn-apply-exe" type="button" class="btn btn-secondary btn-sm">应用</button>
+            </div>
+            <span id="detected-exe-hint" class="field-help">自动探测路径：检测中...</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <!-- INJECT_JS -->
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "name": "agy-splash",
+  "version": "1.0.0",
+  "license": "GPL-3.0",
+  "author": "L-yifan",
+  "description": "Non-intrusive Apple-Hello-inspired neon cursive & Gemini sparkle startup splash overlay and Studio MCP App for Antigravity",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/L-yifan/agy-splash.git"
+  },
+  "homepage": "https://github.com/L-yifan/agy-splash#readme",
+  "bugs": {
+    "url": "https://github.com/L-yifan/agy-splash/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "mcp-app",
+    "splash-screen",
+    "electron",
+    "canvas2d",
+    "windows"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "launch": "node dist/electron/launcher.js",
+    "preview": "node dist/electron/launcher.js --preview",
+    "watcher:start": "node dist/electron/watcher.js",
+    "install:plugin": "node scripts/install-plugin.mjs",
+    "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1",
+    "watcher:on": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/manage-watcher.ps1 -Action enable",
+    "watcher:off": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/manage-watcher.ps1 -Action disable",
+    "release:pack": "node scripts/package-release.mjs",
+    "typecheck": "node scripts/build.mjs --fonts-only && tsc --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@fontsource/allura": "^5.3.0",
+    "@fontsource/dancing-script": "^5.3.0",
+    "@fontsource/pacifico": "^5.3.0",
+    "@fontsource/sacramento": "^5.3.0",
+    "@types/node": "^22.15.0",
+    "electron": "^35.2.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

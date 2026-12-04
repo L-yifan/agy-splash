@@ -1,0 +1,61 @@
+name: Release AGY Splash
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build application and native Win32 helper
+        run: npm run build
+
+      - name: Package Windows installer, portable bundle, plugin zip, and checksums
+        run: npm run release:pack
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $assets = @(
+            'release/agy-splash-installer.exe',
+            (Get-Item 'release/agy-splash-v*-windows-portable.zip').FullName,
+            (Get-Item 'release/agy-splash-v*-plugin.zip').FullName,
+            'release/SHA256SUMS.txt'
+          )
+          $exists = $true
+          try { gh release view $env:TAG_NAME | Out-Null } catch { $exists = $false }
+          if ($exists) {
+            gh release upload $env:TAG_NAME @assets --clobber
+          } else {
+            gh release create $env:TAG_NAME @assets --title "AGY Splash $env:TAG_NAME" --generate-notes
+          }

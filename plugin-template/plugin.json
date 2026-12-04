@@ -1,0 +1,12 @@
+{
+  "name": "agy-splash",
+  "displayName": "AGY Splash",
+  "version": "1.0.0",
+  "description": "为 Antigravity 提供 Apple Hello 风格霓虹手写与 Gemini 星芒开屏启动动画，内置可视化 Studio 工作室、桌面快捷方式与后台监听自启。",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开 AGY Splash 动画工作室",
+    "试播一次桌面启动动画覆盖层",
+    "把启动动画改成赛博霓虹主题并启用后台进程监听自启"
+  ]
+}
