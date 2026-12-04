@@ -44,6 +44,7 @@ interface CliArgs {
   launchAgy: boolean;
   screenshotPath: string | null;
   screenshotMs: number | null;
+  recordDir: string | null;
 }
 
 function parseCliArgs(argv: string[]): CliArgs {
@@ -53,10 +54,13 @@ function parseCliArgs(argv: string[]): CliArgs {
   let launchAgy = false;
   let screenshotPath: string | null = null;
   let screenshotMs: number | null = null;
+  let recordDir: string | null = null;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === '--preview' || arg === '--only-overlay') {
+    if (arg.startsWith('--record=')) {
+      recordDir = arg.slice('--record='.length).trim() || null;
+    } else if (arg === '--preview' || arg === '--only-overlay') {
       preview = true;
     } else if (arg === '--fullscreen') {
       fullscreen = true;
@@ -83,7 +87,7 @@ function parseCliArgs(argv: string[]): CliArgs {
     }
   }
 
-  return { preview, fullscreen, watcherDaemon, launchAgy, screenshotPath, screenshotMs };
+  return { preview, fullscreen, watcherDaemon, launchAgy, screenshotPath, screenshotMs, recordDir };
 }
 
 function isValidBounds(bounds: unknown): bounds is WindowBounds {
@@ -473,9 +477,11 @@ async function runOneshot(): Promise<void> {
 
   const isFullscreen = resolvedConfig.displayMode === 'fullscreen';
   const primaryDisplay = screen.getPrimaryDisplay();
-  const initialBounds = isFullscreen
-    ? primaryDisplay.bounds
-    : (loadLastBounds() ?? getFallbackWorkAreaBounds());
+  const initialBounds = cli.recordDir
+    ? { x: 40, y: 40, width: 960, height: 540 }
+    : isFullscreen
+      ? primaryDisplay.bounds
+      : (loadLastBounds() ?? getFallbackWorkAreaBounds());
 
   const win = createOverlayWindow(initialBounds);
 
@@ -485,6 +491,7 @@ async function runOneshot(): Promise<void> {
   let safetyTimer: ReturnType<typeof setTimeout> | null = null;
   let screenshotTimer: ReturnType<typeof setTimeout> | null = null;
   let screenshotDone = false;
+  let recording = false;
 
   const stopTracking = () => {
     if (trackerInterval) {
@@ -537,9 +544,31 @@ async function runOneshot(): Promise<void> {
     }, delayMs);
   };
 
+  // Dev-only: `--record=<dir>` dumps timestamped JPEG frames (used to build the README GIF).
+  const startRecording = () => {
+    if (!cli.recordDir || recording) return;
+    recording = true;
+    const dir = path.resolve(cli.recordDir);
+    fs.mkdirSync(dir, { recursive: true });
+    const t0 = Date.now();
+    const loop = async () => {
+      while (!isClosing && !win.isDestroyed()) {
+        try {
+          const image = await win.webContents.capturePage();
+          const ms = String(Date.now() - t0).padStart(6, '0');
+          fs.writeFileSync(path.join(dir, `${ms}.jpg`), image.toJPEG(92));
+        } catch {
+          break;
+        }
+      }
+    };
+    void loop();
+  };
+
   ipcMain.handle('splash:get-mode', () => 'oneshot');
   ipcMain.handle('splash:get-config', () => {
     scheduleScreenshot();
+    startRecording();
     return resolvedConfig;
   });
 

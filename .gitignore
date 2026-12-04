@@ -11,3 +11,6 @@ src/shared/embedded-fonts.ts
 *.log
 .DS_Store
 Thumbs.db
+
+# Local scratch (frame dumps, GIF build helpers)
+.scratch/

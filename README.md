@@ -18,7 +18,13 @@
 
 ## Visual Showcase / 实机三阶段效果
 
-Real screenshots captured directly from the transparent Electron Canvas2D overlay (`Welcome Antigravity`, `Gemini Rainbow` theme):
+<p align="center">
+  <img src="./assets/readme/splash-demo.gif" width="100%" alt="Animated demo of the AGY Splash startup sequence: neon cursive Welcome Antigravity, ribbon pulled into a four-pole Gemini sparkle, then the crystal portal expanding">
+</p>
+
+<p align="center"><sub>Recorded frame-by-frame from the real transparent Electron overlay (<code>Gemini Rainbow</code> theme, ~4 s, loops).</sub></p>
+
+Key frames of each stage (`Welcome Antigravity`, `Gemini Rainbow` theme):
 
 | 01 · Neon Cursive Ink / 霓虹连笔手写 | 02 · Four-Pole Sparkle / 四极星芒凝聚 | 03 · Crystal Portal / 纯净光门展开 |
 | :---: | :---: | :---: |
