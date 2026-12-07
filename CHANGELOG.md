@@ -2,6 +2,30 @@
 
 All notable changes to **AGY Splash** are documented in this file.
 
+## [1.0.2] - 2026-12-07
+
+Fixes the graphics self-test shipped in 1.0.1. **Use this release instead of 1.0.1** — the
+1.0.1 installer reports "图形子系统不可用 / graphics subsystem unusable" on every machine,
+including healthy ones.
+
+### Fixed
+- **The self-test never observed its own result.** `electron.exe` is a `winexe`, and
+  PowerShell's `&` operator does not wait for GUI-subsystem processes — stdout and the exit
+  code were never captured, so the probe always "failed" and installation aborted. The probe
+  now uses `Start-Process -Wait` with file redirection.
+- **Node-mode environment leaked into the probe.** Terminals that export
+  `ELECTRON_RUN_AS_NODE` / `NODE_OPTIONS` (common in VS Code / Antigravity integrated
+  terminals) make `electron.exe` behave as plain Node, where `require('electron')` fails with
+  `MODULE_NOT_FOUND`. Both variables are now cleared for the duration of the probe and
+  restored afterwards.
+- **A stale `softwareRendering: true` was never cleared.** Probing now always tests hardware
+  first and resets the flag when hardware compositing is available, so one failed attempt can
+  no longer degrade rendering permanently. `--selftest` also ignores the persisted flag and
+  always reports real capability.
+
+### Added
+- `daemon.log` records `SELFTEST ok=… gpu_compositing=…` so the probe verdict is auditable.
+
 ## [1.0.1] - 2026-12-07
 
 ### Fixed

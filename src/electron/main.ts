@@ -302,7 +302,10 @@ const softwareRenderingFromConfig = (() => {
     return false;
   }
 })();
-if (cli.softwareRender || softwareRenderingFromConfig) {
+if (cli.softwareRender || (!cli.selftest && softwareRenderingFromConfig)) {
+  // `--selftest` must observe the real hardware capability, so it never inherits
+  // the persisted flag — otherwise a stale `softwareRendering: true` would make the
+  // probe "succeed" while actually testing the fallback path.
   app.commandLine.appendSwitch('disable-gpu');
 }
 
@@ -534,9 +537,8 @@ async function runSelftest(): Promise<void> {
 
   const gpuCompositing = gpuStatus.gpu_compositing ?? 'unknown';
   const hardwareCompositing = /^enabled/i.test(gpuCompositing);
-  // Software rendering may be requested by flag or already persisted in config.
-  // Either way, having reached this point is the success condition for that mode.
-  const softwareMode = cli.softwareRender || softwareRenderingFromConfig;
+  // Under an explicit --software-render request, reaching this point is success.
+  const softwareMode = cli.softwareRender;
   const ok = softwareMode ? true : hardwareCompositing;
 
   const result: SelfTestResult = {

@@ -101,30 +101,65 @@ function Get-ConfigSoftwareRendering {
 
 function Invoke-GraphicsSelfTest([bool]$Software) {
   if (-not $ProbeExe -or -not (Test-Path $MainJs)) { return $null }
-  $probeArgs = @("`"$MainJs`"", '--selftest')
-  if ($Software) { $probeArgs += '--software-render' }
-  $raw = $null
+
+  $argList = @("`"$MainJs`"", '--selftest')
+  if ($Software) { $argList += '--software-render' }
+
+  $outFile = Join-Path $env:TEMP ("agy-selftest-" + [Guid]::NewGuid().ToString('N') + ".json")
+  $errFile = "$outFile.err"
+
+  # electron.exe is a winexe: PowerShell's `&` does NOT wait for GUI-subsystem
+  # processes, so output/exit code would never be observed. Start-Process -Wait
+  # is required. Also strip Node-mode variables some IDE terminals export —
+  # with ELECTRON_RUN_AS_NODE set, electron.exe behaves as plain Node and cannot
+  # load its own `electron` module.
+  $prevRunAsNode = [Environment]::GetEnvironmentVariable('ELECTRON_RUN_AS_NODE')
+  $prevNodeOptions = [Environment]::GetEnvironmentVariable('NODE_OPTIONS')
+  [Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $null)
+  [Environment]::SetEnvironmentVariable('NODE_OPTIONS', $null)
+
+  $exitCode = -1
   try {
-    # stderr is dropped: Chromium prints GPU noise there and we only want the JSON line.
-    $raw = & $ProbeExe @probeArgs 2>$null
-    $exitCode = $LASTEXITCODE
+    $proc = Start-Process -FilePath $ProbeExe -ArgumentList $argList `
+      -WorkingDirectory $ProjectRoot -RedirectStandardOutput $outFile `
+      -RedirectStandardError $errFile -NoNewWindow -Wait -PassThru
+    $exitCode = $proc.ExitCode
   } catch {
-    return $null
+    $exitCode = -1
+  } finally {
+    [Environment]::SetEnvironmentVariable('ELECTRON_RUN_AS_NODE', $prevRunAsNode)
+    [Environment]::SetEnvironmentVariable('NODE_OPTIONS', $prevNodeOptions)
   }
-  if ($exitCode -ne 0) { return $null }
+
+  $line = $null
   try {
-    $line = @($raw | Where-Object { $_ -match '"selftest"' }) | Select-Object -Last 1
+    if ((Test-Path $outFile) -and ($exitCode -eq 0)) {
+      $line = @((Get-Content -Path $outFile -Raw -ErrorAction SilentlyContinue) -split "`r?`n" |
+        Where-Object { $_ -match '"selftest"' }) | Select-Object -Last 1
+    }
     if (-not $line) { return $null }
     return ($line | ConvertFrom-Json)
   } catch {
     return $null
+  } finally {
+    Remove-Item $outFile, $errFile -Force -ErrorAction SilentlyContinue
   }
 }
 
 if ($ProbeExe -and (Test-Path $MainJs)) {
   Write-Host 'Probing graphics capability...' -ForegroundColor Yellow
-  $probe = Invoke-GraphicsSelfTest -Software (Get-ConfigSoftwareRendering)
-  if ($null -eq $probe) {
+
+  # Always probe hardware first (idempotent): a previous failed attempt may have
+  # persisted softwareRendering=true, and we must not keep degrading silently.
+  $probe = Invoke-GraphicsSelfTest -Software $false
+
+  if ($null -ne $probe -and $probe.ok) {
+    if (Get-ConfigSoftwareRendering) {
+      Set-ConfigValue 'softwareRendering' $false
+      Write-Host '[OK] 硬件加速可用，已清除之前的软件渲染标记' -ForegroundColor Green
+    }
+    Write-Host "[OK] 图形能力正常 / graphics OK (gpu_compositing=$($probe.gpuCompositing))" -ForegroundColor Green
+  } else {
     Write-Host '[WARN] GPU 子进程无法创建，改用软件渲染重试...' -ForegroundColor Yellow
     Write-Host '[WARN] GPU subprocess unavailable, retrying with software rendering...' -ForegroundColor Yellow
     Set-ConfigValue 'softwareRendering' $true
@@ -135,8 +170,6 @@ if ($ProbeExe -and (Test-Path $MainJs)) {
         'Graphics subsystem unusable even with software rendering; install outside AppData (e.g. D:\Apps\agy-splash).')
     }
     Write-Host '[OK] 已启用软件渲染并写入 config.json (softwareRendering=true)' -ForegroundColor Green
-  } else {
-    Write-Host "[OK] 图形能力正常 / graphics OK (gpu_compositing=$($probe.gpuCompositing))" -ForegroundColor Green
   }
 }
 
