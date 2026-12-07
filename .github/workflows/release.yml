@@ -45,6 +45,9 @@ jobs:
           TAG_NAME: ${{ inputs.tag || github.ref_name }}
         shell: pwsh
         run: |
+          # NOTE: `gh` exits non-zero with "release not found" when the release is
+          # absent. Under PowerShell 7 that is NOT a terminating error, so a
+          # try/catch never fires — check $LASTEXITCODE explicitly instead.
           $ErrorActionPreference = 'Stop'
           $assets = @(
             'release/agy-splash-installer.exe',
@@ -52,10 +55,22 @@ jobs:
             (Get-Item 'release/agy-splash-v*-plugin.zip').FullName,
             'release/SHA256SUMS.txt'
           )
-          $exists = $true
-          try { gh release view $env:TAG_NAME | Out-Null } catch { $exists = $false }
-          if ($exists) {
+
+          gh release view $env:TAG_NAME --json tagName 2>$null | Out-Null
+          $releaseExists = ($LASTEXITCODE -eq 0)
+
+          if ($releaseExists) {
+            Write-Host "Release $env:TAG_NAME exists; uploading assets with --clobber"
             gh release upload $env:TAG_NAME @assets --clobber
           } else {
-            gh release create $env:TAG_NAME @assets --title "AGY Splash $env:TAG_NAME" --generate-notes
+            Write-Host "Creating release $env:TAG_NAME"
+            if (Test-Path 'release/RELEASE_NOTES.md') {
+              gh release create $env:TAG_NAME @assets --title "AGY Splash $env:TAG_NAME" --notes-file 'release/RELEASE_NOTES.md'
+            } else {
+              gh release create $env:TAG_NAME @assets --title "AGY Splash $env:TAG_NAME" --generate-notes
+            }
+          }
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to publish release $env:TAG_NAME (exit $LASTEXITCODE)"
           }
