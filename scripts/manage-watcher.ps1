@@ -1,7 +1,10 @@
 param(
   [Parameter(Mandatory = $true)]
   [ValidateSet('enable', 'disable', 'status')]
-  [string]$Action
+  [string]$Action,
+  # Persist `softwareRendering: true` before arming. Use when the GPU subprocess
+  # cannot be created (security suite blocking, typically under AppData).
+  [switch]$SoftwareRender
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,7 +41,7 @@ function Get-WatcherProcesses {
   return $found
 }
 
-function Set-ConfigWatcherEnabled([bool]$Enabled) {
+function Set-ConfigValue([string]$Name, $Value) {
   if (-not (Test-Path $ConfigDir)) {
     New-Item -ItemType Directory -Path $ConfigDir -Force | Out-Null
   }
@@ -58,9 +61,27 @@ function Set-ConfigWatcherEnabled([bool]$Enabled) {
     }
   }
 
-  $data['watcherEnabled'] = $Enabled
+  $data[$Name] = $Value
   $json = ($data | ConvertTo-Json -Depth 10) + "`n"
   [System.IO.File]::WriteAllText($ConfigPath, $json, [System.Text.UTF8Encoding]::new($false))
+}
+
+function Set-ConfigWatcherEnabled([bool]$Enabled) {
+  Set-ConfigValue 'watcherEnabled' $Enabled
+}
+
+function Set-ConfigSoftwareRendering([bool]$Enabled) {
+  Set-ConfigValue 'softwareRendering' $Enabled
+}
+
+function Get-ConfigSoftwareRendering {
+  if (-not (Test-Path $ConfigPath)) { return $false }
+  try {
+    $parsed = Get-Content -Path $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    return ($parsed.softwareRendering -eq $true)
+  } catch {
+    return $false
+  }
 }
 
 function Get-WatcherStatus {
@@ -73,6 +94,7 @@ function Get-WatcherStatus {
     enabled = [bool]$enabled
     running = [bool]$running
     pid = $pidVal
+    softwareRendering = (Get-ConfigSoftwareRendering)
   }
 }
 
@@ -111,6 +133,10 @@ switch ($Action) {
       New-Item -ItemType Directory -Path $StartupDir -Force | Out-Null
     }
 
+    if ($SoftwareRender) {
+      Set-ConfigSoftwareRendering -Enabled $true
+    }
+
     # Ensure config flag is true BEFORE daemon boots so it immediately arms
     Set-ConfigWatcherEnabled -Enabled $true
 
@@ -118,10 +144,12 @@ switch ($Action) {
     Stop-AllWatchers
     Start-Sleep -Milliseconds 150
 
+    $ExtraArgs = if (Get-ConfigSoftwareRendering) { ' --software-render' } else { '' }
+
     $VbsContent = @"
 Set shell = CreateObject("WScript.Shell")
 shell.CurrentDirectory = "$ProjectRoot"
-shell.Run """$ElectronExe"" ""$MainJs"" --watcher-daemon", 1, False
+shell.Run """$ElectronExe"" ""$MainJs"" --watcher-daemon$ExtraArgs", 1, False
 "@
     [System.IO.File]::WriteAllText($StartupVbs, $VbsContent, [System.Text.UTF8Encoding]::new($false))
 
@@ -136,7 +164,28 @@ shell.Run """$ElectronExe"" ""$MainJs"" --watcher-daemon", 1, False
       }
     }
 
-    Write-Output (Get-WatcherStatus | ConvertTo-Json -Compress)
+    $finalStatus = Get-WatcherStatus
+    if (-not $finalStatus.running) {
+      # Never report success for a daemon that died on launch: the user otherwise
+      # gets "installed successfully" plus a splash animation that never appears.
+      $guidance = @(
+        '守护进程启动后立即退出 / Watcher daemon exited right after launch.',
+        '',
+        '最常见原因：GPU 子进程无法创建（安全软件拦截子进程创建，尤其在程序装于 AppData 下时）。',
+        'Most likely cause: the GPU subprocess could not be created (a security suite',
+        'blocking child-process creation, most common when installed under AppData).',
+        '',
+        "日志 / log: $(Join-Path $ConfigDir 'daemon.log')",
+        '',
+        '用软件渲染重试 / retry with software rendering:',
+        "  powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Action enable -SoftwareRender",
+        '',
+        '或把安装目录移到 AppData 之外重装 / or reinstall outside AppData, e.g. D:\Apps\agy-splash'
+      )
+      throw ($guidance -join [Environment]::NewLine)
+    }
+
+    Write-Output ($finalStatus | ConvertTo-Json -Compress)
   }
 
   'disable' {

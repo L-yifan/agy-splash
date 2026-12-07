@@ -50,6 +50,13 @@ export interface SplashConfig {
   customAudioPath: string;
   allowSkip: boolean;
   watcherEnabled: boolean;
+  /**
+   * Force software rendering (`--disable-gpu`). Enabled automatically at install
+   * time when the GPU subprocess cannot be created — commonly because a security
+   * suite blocks child-process creation for executables installed under AppData.
+   * Without it such machines hard-fail with "GPU process isn't usable. Goodbye."
+   */
+  softwareRendering: boolean;
   antigravityExePath: string;
   latinFont: LatinFontId;
   cjkFont: CjkFontId;

@@ -42,6 +42,8 @@ interface CliArgs {
   fullscreen: boolean;
   watcherDaemon: boolean;
   launchAgy: boolean;
+  softwareRender: boolean;
+  selftest: boolean;
   screenshotPath: string | null;
   screenshotMs: number | null;
   recordDir: string | null;
@@ -52,6 +54,8 @@ function parseCliArgs(argv: string[]): CliArgs {
   let fullscreen = false;
   let watcherDaemon = false;
   let launchAgy = false;
+  let softwareRender = false;
+  let selftest = false;
   let screenshotPath: string | null = null;
   let screenshotMs: number | null = null;
   let recordDir: string | null = null;
@@ -68,6 +72,10 @@ function parseCliArgs(argv: string[]): CliArgs {
       watcherDaemon = true;
     } else if (arg === '--launch-agy') {
       launchAgy = true;
+    } else if (arg === '--software-render') {
+      softwareRender = true;
+    } else if (arg === '--selftest') {
+      selftest = true;
     } else if (arg.startsWith('--screenshot=')) {
       screenshotPath = arg.slice('--screenshot='.length).trim() || null;
     } else if (arg === '--screenshot' && i + 1 < argv.length) {
@@ -87,7 +95,17 @@ function parseCliArgs(argv: string[]): CliArgs {
     }
   }
 
-  return { preview, fullscreen, watcherDaemon, launchAgy, screenshotPath, screenshotMs, recordDir };
+  return {
+    preview,
+    fullscreen,
+    watcherDaemon,
+    launchAgy,
+    softwareRender,
+    selftest,
+    screenshotPath,
+    screenshotMs,
+    recordDir,
+  };
 }
 
 function isValidBounds(bounds: unknown): bounds is WindowBounds {
@@ -272,10 +290,35 @@ function createOverlayWindow(bounds: WindowBounds): BrowserWindow {
 
 // Isolate daemon userData BEFORE single-instance lock so `--preview` never collides with the running daemon!
 const cli = parseCliArgs(process.argv.slice(1));
+
+// Force software rendering when the GPU subprocess cannot be created. Some security
+// suites deny child-process creation for executables installed under AppData, which
+// makes Chromium abort with "GPU process isn't usable. Goodbye." before any window
+// exists — an uncaught, unnamed, log-less failure. `disable-gpu` sidesteps it.
+const softwareRenderingFromConfig = (() => {
+  try {
+    return loadConfig().softwareRendering === true;
+  } catch {
+    return false;
+  }
+})();
+if (cli.softwareRender || softwareRenderingFromConfig) {
+  app.commandLine.appendSwitch('disable-gpu');
+}
+
 if (cli.watcherDaemon) {
   app.commandLine.appendSwitch('disable-http-cache');
   try {
     app.setPath('userData', path.join(CONFIG_DIR, 'watcher-userdata'));
+  } catch {
+    // Fallback to default userData if needed
+  }
+}
+
+if (cli.selftest) {
+  // Isolated profile so a running daemon can never block (or be blocked by) the probe.
+  try {
+    app.setPath('userData', path.join(CONFIG_DIR, 'selftest-userdata'));
   } catch {
     // Fallback to default userData if needed
   }
@@ -459,6 +502,64 @@ async function runWatcherDaemon(): Promise<void> {
     logDaemon('COLD_START_DETECTED');
     void triggerPlayback();
   });
+}
+
+interface SelfTestResult {
+  selftest: true;
+  ok: boolean;
+  electron: string;
+  platform: string;
+  softwareRendering: boolean;
+  gpuCompositing: string;
+  gpuStatus: Record<string, string>;
+}
+
+/**
+ * Prints a single JSON line describing whether this runtime can actually render,
+ * then exits 0 (usable) or 1 (GPU unavailable). When the GPU process cannot be
+ * created at all, Chromium aborts here — no JSON is printed and the caller only
+ * sees a non-zero exit code, which is precisely the signal the installer needs.
+ */
+async function runSelftest(): Promise<void> {
+  const startedAt = Date.now();
+  await app.whenReady();
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+
+  let gpuStatus: Record<string, string> = {};
+  try {
+    gpuStatus = app.getGPUFeatureStatus() as unknown as Record<string, string>;
+  } catch {
+    gpuStatus = {};
+  }
+
+  const gpuCompositing = gpuStatus.gpu_compositing ?? 'unknown';
+  const hardwareCompositing = /^enabled/i.test(gpuCompositing);
+  // Software rendering may be requested by flag or already persisted in config.
+  // Either way, having reached this point is the success condition for that mode.
+  const softwareMode = cli.softwareRender || softwareRenderingFromConfig;
+  const ok = softwareMode ? true : hardwareCompositing;
+
+  const result: SelfTestResult = {
+    selftest: true,
+    ok,
+    electron: process.versions.electron ?? 'unknown',
+    platform: process.platform,
+    softwareRendering: softwareMode,
+    gpuCompositing,
+    gpuStatus,
+  };
+
+  logDaemon(
+    `SELFTEST ok=${ok} gpu_compositing=${gpuCompositing} software=${result.softwareRendering} elapsed=${Date.now() - startedAt}ms`
+  );
+
+  try {
+    process.stdout.write(`${JSON.stringify(result)}\n`);
+  } catch {
+    // stdout may be detached; the exit code still carries the verdict.
+  }
+
+  app.exit(ok ? 0 : 1);
 }
 
 async function runOneshot(): Promise<void> {
@@ -659,9 +760,29 @@ const handleTermination = () => {
 process.on('SIGINT', handleTermination);
 process.on('SIGTERM', handleTermination);
 
-const entry = cli.watcherDaemon ? runWatcherDaemon() : runOneshot();
+// Persist unexpected failures: a daemon is a winexe, so stderr goes nowhere and a
+// silent exit is indistinguishable from "never started".
+process.on('uncaughtException', (err) => {
+  logDaemon(`UNCAUGHT ${err?.stack ?? err?.message ?? String(err)}`);
+  console.error('Uncaught exception:', err);
+  app.exit(1);
+});
+process.on('unhandledRejection', (reason) => {
+  const text =
+    reason instanceof Error ? (reason.stack ?? reason.message) : String(reason);
+  logDaemon(`UNHANDLED_REJECTION ${text}`);
+});
+
+const entry = cli.selftest
+  ? runSelftest()
+  : cli.watcherDaemon
+    ? runWatcherDaemon()
+    : runOneshot();
 void entry.catch((err) => {
   console.error('Overlay fatal error:', err);
+  logDaemon(
+    `FATAL ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`
+  );
   coldStartMonitor?.stop();
   disposeWindowTracker();
   releaseOwnedLockfile();

@@ -100,6 +100,7 @@ export const DEFAULT_CONFIG: SplashConfig = {
   customAudioPath: '',
   allowSkip: true,
   watcherEnabled: false,
+  softwareRendering: false,
   antigravityExePath: '',
   latinFont: 'sacramento',
   cjkFont: 'fzshuti',
@@ -204,6 +205,10 @@ function sanitizeConfig(raw: Partial<SplashConfig>): SplashConfig {
       typeof raw.watcherEnabled === 'boolean'
         ? raw.watcherEnabled
         : DEFAULT_CONFIG.watcherEnabled,
+    softwareRendering:
+      typeof raw.softwareRendering === 'boolean'
+        ? raw.softwareRendering
+        : DEFAULT_CONFIG.softwareRendering,
     antigravityExePath:
       typeof raw.antigravityExePath === 'string'
         ? raw.antigravityExePath

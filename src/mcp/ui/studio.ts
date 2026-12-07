@@ -120,6 +120,7 @@ const DEFAULT_FALLBACK_CONFIG: SplashConfig = {
   customAudioPath: '',
   allowSkip: true,
   watcherEnabled: false,
+  softwareRendering: false,
   antigravityExePath: '',
 };
 

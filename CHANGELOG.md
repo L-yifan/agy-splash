@@ -2,6 +2,20 @@
 
 All notable changes to **AGY Splash** are documented in this file.
 
+## [1.0.1] - 2026-12-07
+
+### Fixed
+- **Silent daemon death when the GPU subprocess cannot be created.** On some machines Electron aborts with `FATAL: GPU process isn't usable. Goodbye.` (exit code `0x80000003`) before any window exists. Because the watcher daemon is a `winexe`, stderr went nowhere and `daemon.log` stopped at `DAEMON_ARMED` — the splash then never appeared, with no error shown anywhere, while the installer still reported success. Reproduced on a system where security suites (360 / Defender / Huorong) deny child-process creation for executables installed under `AppData`; the very same binaries run fine from a non-AppData path.
+  - New `--selftest` reports rendering capability as a single JSON line; new `--software-render` and `config.json: softwareRendering` fall back to `disable-gpu`.
+  - `install-portable.ps1` probes graphics before enabling the watcher and switches to software rendering automatically when hardware compositing is unavailable.
+  - `manage-watcher.ps1 -Action enable` now **fails loudly** instead of printing `running:false`; the new `-SoftwareRender` switch forces the fallback.
+  - The GUI installer surfaces the underlying error and actionable guidance instead of a blanket "安装完成".
+- **Invisible crashes.** `daemon.log` now records `SELFTEST`, `UNCAUGHT`, `UNHANDLED_REJECTION` and `FATAL` entries.
+- The success dialog no longer promises a splash animation when the background watcher was not enabled (use the desktop shortcut instead).
+
+### Added
+- `manage-watcher.ps1 -SoftwareRender`, and `status` output now includes `softwareRendering`.
+
 ## [1.0.0] - 2026-12-04
 
 ### Added

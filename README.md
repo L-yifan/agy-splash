@@ -106,6 +106,48 @@ All settings live in `~/.agy-splash/config.json` and sync instantly between the 
 
 ---
 
+## Troubleshooting / 常见问题
+
+**安装成功但点图标没有开屏动画 / Installed fine, but no splash appears**
+
+先看日志 / check the log first:
+
+```powershell
+Get-Content "$env:USERPROFILE\.agy-splash\daemon.log" -Tail 20
+```
+
+- 只有 `DAEMON_ARMED` 之后没有任何 `COLD_START_DETECTED` → 后台监听没在跑。用 `manage-watcher.ps1 -Action status` 确认 `running` 是否为 `true`。
+- 出现 `FATAL` 或日志里有 `GPU process isn't usable` → 图形子进程被拦。**这通常发生在把程序装在 `%LOCALAPPDATA%` 等 AppData 目录、且装了 360 / 火绒 / Defender 之类安全软件时**：主进程能起，但 `--type=gpu-process` 子进程创建被拒绝，Chromium 连续重试后直接 `FATAL` 退出，整个 daemon 随之消失，而且因为是 `winexe`，stderr 无处可去，所以什么都看不到。
+
+两个解法 / two ways out：
+
+```powershell
+# 1) 更彻底（推荐）：把安装目录移到 AppData 之外重装，例如 D:\Apps\agy-splash
+#    v1.0.1 起安装器会先做图形自检，失败会明确报错而不是假装成功。
+npm run build   # 或直接用 Release 里的 installer.exe，GUI 里改安装目录
+
+# 2) 尝试软件渲染（v1.0.1+ 安装时已自动探测并降级，一般无需手动）
+powershell -NoProfile -ExecutionPolicy Bypass -File "<安装目录>\scripts\manage-watcher.ps1" -Action enable -SoftwareRender
+```
+
+> 软件渲染（`--disable-gpu`）能绕开部分 GPU 初始化失败，但如果安全软件是直接禁止创建子进程，它同样无效——此时只能换安装目录。
+
+**看诊断结果 / inspect the probe result**
+
+```powershell
+& "<安装目录>\runtime\electron\electron.exe" "<安装目录>\dist\electron\main.js" --selftest
+```
+
+正常会输出一行 JSON：`gpu_compositing: "enabled"` 表示硬件加速可用；若进程直接崩掉、没有任何 JSON 输出，说明 GPU 子系统无法启动。
+
+安装器默认目录是 `%LOCALAPPDATA%\agy-splash`，GUI 里可以改——**网络环境里有国产安全软件时，建议直接装到非 AppData 路径**。
+
+**移动了安装目录后动画失效 / Animation stops after moving the install folder**
+
+`~/.gemini/config/plugins/agy-splash/plugin-meta.json` 记录的是绝对路径，移动后需要重新执行安装（或 `npm run install:plugin`）以重写该文件。你的个性化设置存在 `~/.agy-splash/config.json`，与安装目录无关，不会丢。
+
+---
+
 ## License & Third-Party Notices / 开源协议
 
 - Source code is licensed under **[GNU General Public License v3.0 (GPL-3.0)](./LICENSE)**.

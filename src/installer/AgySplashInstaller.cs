@@ -305,9 +305,14 @@ namespace AgySplashInstallerApp
                     RunInstall(installDir, enableWatcher, createShortcut);
                     Invoke(new Action(() =>
                     {
+                        string howToSee = enableWatcher
+                            ? "后台冷启动监听已启用：重启 Antigravity 后，点击官方图标即可看到开屏动画。"
+                            : "未启用后台监听：请用桌面快捷方式 \"Antigravity (Splash)\" 启动以查看开屏动画。";
                         SetBusy(false);
                         MessageBox.Show(
-                            "AGY Splash v" + AppVersion + " 安装完成！\n\n请重启 Antigravity 即可在侧边栏使用 AGY Splash Studio 并体验开屏动画。",
+                            "AGY Splash v" + AppVersion + " 安装完成！\n\n" + howToSee +
+                            "\n\n侧边栏可打开 AGY Splash Studio 调整字体与动效。" +
+                            "\n若动画未出现，请查看 %USERPROFILE%\\.agy-splash\\daemon.log。",
                             "安装成功",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Information
@@ -571,9 +576,23 @@ namespace AgySplashInstallerApp
             if (enableWatcher) args += " -EnableWatcher";
             if (createShortcut) args += " -CreateShortcut";
 
-            RunPowerShellFile(installScript, args);
+            try
+            {
+                RunPowerShellFile(installScript, args);
+            }
+            catch (Exception ex)
+            {
+                throw new Exception(
+                    "插件注册或后台监听启动失败：" + ex.Message +
+                    "\n\n若日志中出现 \"GPU process isn't usable\"，说明安全软件拦截了 Electron 的 GPU 子进程创建，" +
+                    "这在把程序装在 AppData 目录下时最常见。请把安装目录改到 AppData 之外（例如 D:\\Apps\\agy-splash）后重试。",
+                    ex
+                );
+            }
+
             SetStatus("安装完成！重启 Antigravity 即可生效。", 100);
             Log("全部步骤已完成。");
+            Log("日志位于：%USERPROFILE%\\.agy-splash\\daemon.log");
         }
 
         private void RunUninstall(string installDir)
